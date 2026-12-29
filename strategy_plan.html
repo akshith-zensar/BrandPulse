@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RPG BrandPulse - Feature Strategy Plan</title>
+  <style>
+    :root {
+      --navy: #13233a;
+      --blue: #3159a6;
+      --blue-soft: #eef3ff;
+      --purple: #7557a7;
+      --green: #2f8067;
+      --green-soft: #edf7f3;
+      --amber: #a66b18;
+      --amber-soft: #fff5df;
+      --red: #b44a4a;
+      --ink: #1d2940;
+      --muted: #67738a;
+      --line: #dde3ee;
+      --panel: #ffffff;
+      --canvas: #f5f7fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 28px 20px;
+      color: #fff;
+      background: var(--navy);
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 12px;
+      background: rgba(255,255,255,.08);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .sidebar h1 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      line-height: 1.2;
+    }
+
+    .sidebar p {
+      margin: 0 0 24px;
+      color: #bdc8dc;
+      font-size: 13px;
+    }
+
+    .nav a {
+      display: block;
+      margin: 3px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: #d8e0ef;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .nav a:hover,
+    .nav a.active {
+      color: #fff;
+      background: rgba(255,255,255,.11);
+    }
+
+    main {
+      min-width: 0;
+      padding: 34px 42px 70px;
+    }
+
+    .hero {
+      max-width: 1180px;
+      margin: 0 auto 24px;
+      padding: 34px;
+      border-radius: 16px;
+      color: #fff;
+      background: linear-gradient(135deg, #172c4c 0%, #3159a6 100%);
+    }
+
+    .hero h2 {
+      margin: 0 0 10px;
+      font-size: 34px;
+    }
+
+    .hero p {
+      max-width: 760px;
+      margin: 0;
+      color: #edf3ff;
+      font-size: 17px;
+      line-height: 1.65;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 1180px;
+      margin: 0 auto 28px;
+    }
+
+    .summary-card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 23px;
+      color: var(--navy);
+    }
+
+    .summary-card span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    section {
+      max-width: 1180px;
+      margin: 0 auto 24px;
+      scroll-margin-top: 20px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 34px 0 14px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--navy);
+    }
+
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 66px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .number {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 800;
+    }
+
+    .card-header h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .card-body {
+      padding: 15px 16px 16px;
+    }
+
+    .card-body p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .label {
+      display: inline-block;
+      margin: 3px 4px 3px 0;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .label.green {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(110px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .flow-step {
+      position: relative;
+      min-height: 122px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+
+    .flow-step:not(:last-child)::after {
+      content: ">";
+      position: absolute;
+      right: -10px;
+      top: 48px;
+      z-index: 2;
+      color: var(--blue);
+      font-weight: 900;
+    }
+
+    .flow-step strong {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--navy);
+      font-size: 14px;
+    }
+
+    .flow-step span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      font-size: 13px;
+    }
+
+    th {
+      color: var(--navy);
+      background: #f8f9fc;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .architecture-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .arch-box {
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+
+    .arch-box b {
+      margin-bottom: 4px;
+      color: var(--navy);
+      font-size: 14px;
+    }
+
+    .arch-box span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .arch-box.center {
+      border-left: 4px solid var(--purple);
+    }
+
+    .arch-box.data {
+      border-left: 4px solid var(--green);
+    }
+
+    .arch-box.front {
+      border-left: 4px solid var(--blue);
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .status-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+
+    .status-card strong {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 14px;
+    }
+
+    .status-card span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .phase {
+      padding: 16px;
+      border-top: 4px solid var(--blue);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: 0 2px 8px rgba(31,48,73,.06);
+    }
+
+    .phase:nth-child(2) { border-top-color: var(--purple); }
+    .phase:nth-child(3) { border-top-color: var(--amber); }
+    .phase:nth-child(4) { border-top-color: var(--green); }
+
+    .phase small {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .phase h3 {
+      margin: 7px 0 10px;
+      font-size: 15px;
+    }
+
+    .phase ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .callout {
+      padding: 18px 20px;
+      border: 1px solid #e4d39e;
+      border-left: 5px solid var(--amber);
+      border-radius: 10px;
+      background: var(--amber-soft);
+      color: #664817;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .check-item {
+      display: flex;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+
+    .check-item input {
+      margin-top: 3px;
+    }
+
+    .check-item b {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .check-item span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    footer {
+      max-width: 1180px;
+      margin: 40px auto 0;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 1100px) {
+      .summary-grid,
+      .phase-grid,
+      .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .flow-step:not(:last-child)::after { display: none; }
+    }
+
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: relative;
+        height: auto;
+      }
+      .nav {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+      }
+      .nav a {
+        white-space: nowrap;
+      }
+      main { padding: 20px 16px 50px; }
+      .hero { padding: 24px; }
+      .hero h2 { font-size: 27px; }
+      .summary-grid,
+      .card-grid,
+      .architecture,
+      .status-grid,
+      .phase-grid,
+      .check-grid,
+      .flow { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .layout { display: block; }
+      .sidebar { display: none; }
+      main { padding: 0; }
+      .hero, section, .card, .summary-card, .phase, .status-card, .flow-step {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand-mark">BP</div>
+      <h1>BrandPulse</h1>
+      <p>Feature strategy plan</p>
+      <nav class="nav" aria-label="Plan sections">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#features">Feature map</a>
+        <a href="#journey">User journey</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#components">Implementation</a>
+        <a href="#data">Data and search</a>
+        <a href="#phases">Build phases</a>
+        <a href="#safety">Control and safety</a>
+        <a href="#decisions">Open decisions</a>
+      </nav>
+    </aside>
+
+    <main>
+      <section id="overview">
+        <div class="hero">
+          <h2>RPG BrandPulse</h2>
+          <p>
+            A marketing opportunity assistant that finds timely news, identifies the
+            RPG businesses it may concern, and prepares separate, review-ready drafts
+            using each business's own approved writing material.
+          </p>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card"><strong>One</strong><span>selected news/RSS source for the pilot</span></div>
+          <div class="summary-card"><strong>Two</strong><span>pilot businesses: CEAT and a B2B team</span></div>
+          <div class="summary-card"><strong>Separate</strong><span>draft for every relevant business</span></div>
+          <div class="summary-card"><strong>Human</strong><span>review before any existing publishing process</span></div>
+        </div>
+
+        <div class="callout">
+          <strong>Pilot goal:</strong> prove that BrandPulse can turn one useful external
+          story into several on-brand drafts quickly enough for marketing teams to act
+          before the moment passes.
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="section-heading">
+          <h2>Feature map</h2>
+          <p>What the pilot offers and why it matters</p>
+        </div>
+
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-header"><span class="number">1</span><h3>News story collection</h3></div>
+            <div class="card-body">
+              <p>Checks selected RSS/news feeds on a schedule and creates a story record only when a new item arrives.</p>
+              <span class="label">RSS checker</span><span class="label green">Duplicate prevention</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">2</span><h3>Business relevance matching</h3></div>
+            <div class="card-body">
+              <p>Considers the story and chooses zero or more pilot businesses that may find it useful, with a short reason.</p>
+              <span class="label">LangGraph</span><span class="label green">FastAPI</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">3</span><h3>Business-specific drafting</h3></div>
+            <div class="card-body">
+              <p>Creates a separate draft for each selected business using that business's approved examples and writing guidance.</p>
+              <span class="label">Language model</span><span class="label green">Chroma search</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">4</span><h3>Source and reference visibility</h3></div>
+            <div class="card-body">
+              <p>Shows the original news link, selection reason, and the approved examples that guided the draft.</p>
+              <span class="label">React</span><span class="label green">Traceability</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">5</span><h3>Human review</h3></div>
+            <div class="card-body">
+              <p>Lets a reviewer edit, approve, ask for changes, or reject a draft. Approval does not publish or schedule it.</p>
+              <span class="label">Review queue</span><span class="label green">Human control</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">6</span><h3>Additional claims check</h3></div>
+            <div class="card-body">
+              <p>Adds an extra warning check for RPG Life Sciences before the draft reaches the reviewer when this business is enabled.</p>
+              <span class="label">Policy check</span><span class="label green">Reviewer still decides</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">7</span><h3>Example management</h3></div>
+            <div class="card-body">
+              <p>Allows an authorized user to add approved past posts and writing guidance, then separates material by business.</p>
+              <span class="label">Chroma</span><span class="label green">Business isolation</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">8</span><h3>Activity and status</h3></div>
+            <div class="card-body">
+              <p>Records stories handled, drafts created, waiting reviews, completed decisions, retries, and system problems.</p>
+              <span class="label">SQLite</span><span class="label green">Visible history</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><span class="number">9</span><h3>Controlled growth</h3></div>
+            <div class="card-body">
+              <p>The pilot stays limited to one feed and two businesses. Later, teams can add sources and other subsidiaries safely.</p>
+              <span class="label">Phased delivery</span><span class="label green">No publishing API</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="journey">
+        <div class="section-heading">
+          <h2>How one story becomes a draft</h2>
+          <p>The complete user and system journey</p>
+        </div>
+
+        <div class="flow">
+          <div class="flow-step"><strong>1. Story found</strong><span>The RSS checker discovers a new news item.</span></div>
+          <div class="flow-step"><strong>2. Story checked</strong><span>The system prevents duplicate processing and saves the item.</span></div>
+          <div class="flow-step"><strong>3. Fit assessed</strong><span>LangGraph decides which pilot businesses may care.</span></div>
+          <div class="flow-step"><strong>4. Examples found</strong><span>Chroma searches approved material for only the selected business.</span></div>
+          <div class="flow-step"><strong>5. Draft prepared</strong><span>The language model writes a business-specific draft.</span></div>
+          <div class="flow-step"><strong>6. Checks complete</strong><span>Required warnings run; Life Sciences gets the extra check if enabled.</span></div>
+          <div class="flow-step"><strong>7. Human decides</strong><span>The reviewer edits, approves, requests changes, or rejects.</span></div>
+        </div>
+      </section>
+
+      <section id="architecture">
+        <div class="section-heading">
+          <h2>Architecture view</h2>
+          <p>Three layers: presentation, coordination, and stored information</p>
+        </div>
+
+        <div class="architecture">
+          <div class="architecture-column">
+            <div class="arch-box front"><b>React website</b><span>Review list, draft details, editing, decisions, activity</span></div>
+            <div class="arch-box front"><b>Marketing reviewer</b><span>Uses the existing process after approval</span></div>
+          </div>
+          <div class="architecture-column">
+            <div class="arch-box center"><b>FastAPI backend</b><span>Validates requests and coordinates services</span></div>
+            <div class="arch-box center"><b>LangGraph workflow</b><span>Story check, matching, retrieval, drafting, checks</span></div>
+            <div class="arch-box center"><b>News/RSS watcher</b><span>Scheduled collection and duplicate prevention</span></div>
+          </div>
+          <div class="architecture-column">
+            <div class="arch-box data"><b>SQLite</b><span>Stories, drafts, businesses, reviews, progress</span></div>
+            <div class="arch-box data"><b>Chroma</b><span>Searchable approved writing examples</span></div>
+            <div class="arch-box data"><b>Language model</b><span>Relevance support and draft generation</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="components">
+        <div class="section-heading">
+          <h2>Implementation plan by component</h2>
+          <p>The frontend, backend, agent, and data responsibilities</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Build items</th>
+                <th>Visible outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>React frontend</strong></td>
+                <td>Review queue, draft detail, source panel, reference panel, edit box, decision buttons, activity view, and authorized example setup.</td>
+                <td>Each reviewer sees drafts for the permitted business and can record a decision.</td>
+              </tr>
+              <tr>
+                <td><strong>FastAPI backend</strong></td>
+                <td>Story and draft endpoints, edit and decision endpoints, example upload operations, processing status, validation, and error responses.</td>
+                <td>The React website receives consistent information and cannot bypass review rules.</td>
+              </tr>
+              <tr>
+                <td><strong>LangGraph agent</strong></td>
+                <td>Nodes for ingestion, duplicate check, business fit, retrieval, drafting, checks, save, and status recording.</td>
+                <td>A repeatable workflow turns a story into tracked drafts without publishing rights.</td>
+              </tr>
+              <tr>
+                <td><strong>SQLite</strong></td>
+                <td>Data records for businesses, feeds, stories, examples, drafts, supporting references, checks, reviewers, decisions, and workflow status.</td>
+                <td>The app can show the current state and an audit trail for a story or draft.</td>
+              </tr>
+              <tr>
+                <td><strong>Chroma</strong></td>
+                <td>Separate searchable collections or business filters for approved examples, chunk text, document IDs, and business IDs.</td>
+                <td>Relevant content from the correct business guides each draft.</td>
+              </tr>
+              <tr>
+                <td><strong>RSS collector</strong></td>
+                <td>Scheduled feed polling, URL/content hashing, source metadata, and start-processing calls.</td>
+                <td>New stories enter BrandPulse automatically while duplicates are ignored.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="data">
+        <div class="section-heading">
+          <h2>How data and search work</h2>
+          <p>SQLite remembers the application; Chroma finds approved writing examples</p>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-card">
+            <strong>Approved example</strong>
+            <span>An authorized post or style guide is approved for one business before it is used.</span>
+          </div>
+          <div class="status-card">
+            <strong>Searchable piece</strong>
+            <span>The example is split into small pieces and stored in Chroma with its business and document ID.</span>
+          </div>
+          <div class="status-card">
+            <strong>Story match</strong>
+            <span>Chroma searches for useful pieces only inside the selected business's examples.</span>
+          </div>
+          <div class="status-card">
+            <strong>Draft trace</strong>
+            <span>The draft records source details and IDs of the examples used so the reviewer can verify the basis.</span>
+          </div>
+        </div>
+
+        <div style="height:14px"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>SQLite record</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Business</td><td>Stores business name and pilot settings.</td></tr>
+              <tr><td>Source</td><td>Stores feed address and polling progress.</td></tr>
+              <tr><td>Story</td><td>Stores original content, link, date, and processing status.</td></tr>
+              <tr><td>Reference document</td><td>Stores document title, business, approval status, and source location.</td></tr>
+              <tr><td>Draft</td><td>Stores generated text, business, status, story link, and timestamps.</td></tr>
+              <tr><td>Check</td><td>Stores warning or pass results and supporting details.</td></tr>
+              <tr><td>Review</td><td>Stores reviewer, decision, note, and review time.</td></tr>
+              <tr><td>Workflow run</td><td>Stores progress or errors for each processed story.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="phases">
+        <div class="section-heading">
+          <h2>Delivery strategy</h2>
+          <p>A four-stage pilot that makes the human workflow visible early</p>
+        </div>
+
+        <div class="phase-grid">
+          <div class="phase">
+            <small>Phase 1</small>
+            <h3>Confirm and set up</h3>
+            <ul>
+              <li>Confirm pilot businesses and feed</li>
+              <li>Name reviewers and approvers</li>
+              <li>Gather approved examples</li>
+              <li>Define success measures</li>
+            </ul>
+          </div>
+          <div class="phase">
+            <small>Phase 2</small>
+            <h3>Build the review flow</h3>
+            <ul>
+              <li>Create React review screens</li>
+              <li>Create FastAPI operations</li>
+              <li>Set up SQLite records</li>
+              <li>Test edit and decision actions</li>
+            </ul>
+          </div>
+          <div class="phase">
+            <small>Phase 3</small>
+            <h3>Add story automation</h3>
+            <ul>
+              <li>Add RSS collection</li>
+              <li>Configure Chroma examples</li>
+              <li>Add LangGraph workflow</li>
+              <li>Generate separate drafts</li>
+            </ul>
+          </div>
+          <div class="phase">
+            <small>Phase 4</small>
+            <h3>Run and learn</h3>
+            <ul>
+              <li>Run two weeks alongside the current process</li>
+              <li>Collect edit and relevance feedback</li>
+              <li>Tune fit and writing prompts</li>
+              <li>Decide whether to expand</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="safety">
+        <div class="section-heading">
+          <h2>Control and safety features</h2>
+          <p>Rules that protect people and each business's information</p>
+        </div>
+
+        <div class="check-grid">
+          <label class="check-item">
+            <input type="checkbox" checked>
+            <span><b>No automatic publishing</b><span>BrandPulse does not receive scheduling or publishing permissions.</span></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" checked>
+            <span><b>Mandatory human decision</b><span>A draft is not considered reviewed until a person records an action.</span></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" checked>
+            <span><b>Business data separation</b><span>Chroma and SQLite queries stay restricted to the selected business.</span></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" checked>
+            <span><b>Visible source basis</b><span>The original story and approved examples remain linked to the draft.</span></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" checked>
+            <span><b>Warning, not approval</b><span>Automated checks support review but do not replace compliance judgment.</span></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" checked>
+            <span><b>Clear failure status</b><span>Feed, model, search, and workflow problems are visible and retryable.</span></span>
+          </label>
+        </div>
+      </section>
+
+      <section id="decisions">
+        <div class="section-heading">
+          <h2>Open decisions before implementation</h2>
+          <p>Items requiring business agreement</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Decision</th><th>Why it matters</th><th>Recommended pilot approach</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Second pilot business</td><td>It determines the relevance rules and example set.</td><td>Use KEC International unless the team confirms another B2B unit.</td></tr>
+              <tr><td>RSS source and polling time</td><td>They affect timely and relevant story coverage.</td><td>Start with one trusted source and one clear polling schedule.</td></tr>
+              <tr><td>Reviewers and permissions</td><td>Drafts must reach only the correct team.</td><td>Name one reviewer per pilot business and restrict access by business.</td></tr>
+              <tr><td>Life Sciences checks</td><td>Claim rules can create real compliance risk.</td><td>Have marketing and compliance leads define and approve the first warning rules.</td></tr>
+              <tr><td>Language model</td><td>It affects cost, policy, data handling, and output quality.</td><td>Choose after confirming deployment and approved-data requirements.</td></tr>
+              <tr><td>Success measures</td><td>The team needs an agreed way to judge the trial.</td><td>Measure time to draft, relevance, edit effort, tone fit, and false matches.</td></tr>
+              <tr><td>Sixth business</td><td>The proposal refers to six but names five in the document.</td><td>Confirm it before expansion; keep it outside the first pilot.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        RPG BrandPulse | Feature strategy plan | React, FastAPI, LangGraph, SQLite, Chroma
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const links = Array.from(document.querySelectorAll(".nav a"));
+    const sections = links.map(link => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        links.forEach(link => link.classList.remove("active"));
+        const active = links.find(link => link.getAttribute("href") === "#" + entry.target.id);
+        if (active) active.classList.add("active");
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+
+    sections.forEach(section => observer.observe(section));
+  </script>
+</body>
+</html>
