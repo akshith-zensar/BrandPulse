@@ -44,6 +44,10 @@ def test_search_latest_news_uses_recent_news_filters(monkeypatch):
     articles = asyncio.run(tavily_news.search_latest_news(max_results=3))
 
     assert captured_payload["topic"] == "news"
+    assert "tyres" in captured_payload["query"].casefold()
+    assert "artificial intelligence" in captured_payload["query"].casefold()
+    assert "electrical cables" in captured_payload["query"].casefold()
+    assert "cybersecurity" in captured_payload["query"].casefold()
     assert captured_payload["time_range"] == "day"
     assert captured_payload["filter_by_published_date"] is True
     assert captured_payload["max_results"] == 3

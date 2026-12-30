@@ -41,6 +41,47 @@ PILOT_BUSINESSES = (
         "tone_guidance": "Business-focused, credible, and focused on infrastructure resilience.",
         "topics": ["monsoon", "rain", "infrastructure", "transmission", "power", "energy", "construction"],
     },
+    {
+        "business_id": "zensar",
+        "name": "Zensar",
+        "tone_guidance": (
+            "Technical thought leadership focused on AI, digital transformation, "
+            "and enterprise technology."
+        ),
+        "topics": [
+            "AI",
+            "artificial intelligence",
+            "digital transformation",
+            "technology",
+            "software",
+            "cloud",
+            "cybersecurity",
+            "data analytics",
+            "automation",
+            "IT services",
+        ],
+    },
+    {
+        "business_id": "raychem",
+        "name": "Raychem RPG",
+        "tone_guidance": (
+            "Engineering-led and technically credible, focused on electrical "
+            "products, energy infrastructure, and reliability."
+        ),
+        "topics": [
+            "electrical",
+            "cable",
+            "cables",
+            "power",
+            "energy",
+            "transmission",
+            "distribution",
+            "grid",
+            "substation",
+            "railway",
+            "industrial heating",
+        ],
+    },
 )
 
 MATCH_THRESHOLD = 30

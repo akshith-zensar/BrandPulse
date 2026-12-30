@@ -26,10 +26,10 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. Search for recent articles or add an article
-manually. BrandPulse checks topic fit for CEAT and KEC International, finds
-similar approved drafts in Chroma, and uses Groq to prepare drafts for human
-review. SQLite stores stories and review decisions. Drafts are not published
-automatically.
+manually. BrandPulse checks topic fit for CEAT, KEC International, Zensar, and
+Raychem RPG, finds similar approved drafts in Chroma, and uses Groq to prepare
+drafts for human review. SQLite stores stories and review decisions. Drafts are
+not published automatically.
 
 News search requires `TAVILY_API_KEY`; AI drafting requires `GROQ_API_KEY` in
 `app/.env`. The search runs when requested, not continuously. If a source

@@ -77,6 +77,44 @@ def test_story_creates_separate_reviewable_business_drafts(brandpulse_client):
     assert approved.json()["status"] == "approved"
 
 
+def test_new_businesses_are_seeded_and_match_their_topics(brandpulse_client):
+    overview = brandpulse_client.get("/api/v1/brandpulse/overview")
+
+    assert overview.status_code == 200
+    assert {business["business_id"] for business in overview.json()["businesses"]} == {
+        "ceat",
+        "kec",
+        "zensar",
+        "raychem",
+    }
+
+    zensar_story = brandpulse_client.post(
+        "/api/v1/brandpulse/stories",
+        json={
+            "title": "Artificial intelligence advances enterprise software",
+            "content": (
+                "Artificial intelligence is changing how enterprise software "
+                "teams design and deliver digital services."
+            ),
+        },
+    )
+    raychem_story = brandpulse_client.post(
+        "/api/v1/brandpulse/stories",
+        json={
+            "title": "New electrical cable system supports industrial heating",
+            "content": (
+                "The electrical cable system is designed for industrial heating "
+                "applications and reliable operation."
+            ),
+        },
+    )
+
+    assert zensar_story.status_code == 200
+    assert {draft["business_id"] for draft in zensar_story.json()["drafts"]} == {"zensar"}
+    assert raychem_story.status_code == 200
+    assert {draft["business_id"] for draft in raychem_story.json()["drafts"]} == {"raychem"}
+
+
 def test_sensitive_story_is_stopped_without_drafts(brandpulse_client):
     response = brandpulse_client.post(
         "/api/v1/brandpulse/stories",
@@ -161,7 +199,7 @@ def test_news_results_are_ranked_by_fit_and_show_no_match(brandpulse_client, mon
     async def fake_search():
         return [
             {
-                "title": "A technology company reports quarterly results",
+                "title": "A company reports quarterly results",
                 "source_url": "https://news.example/technology",
                 "publisher": "News Example",
                 "published_at": "2025-01-04T00:00:00Z",
@@ -197,6 +235,7 @@ def test_news_results_are_ranked_by_fit_and_show_no_match(brandpulse_client, mon
     assert {match["business_id"] for match in articles[0]["business_matches"] if match["matched"]} == {
         "ceat",
         "kec",
+        "raychem",
     }
     assert articles[-1]["best_match_score"] == 0
     assert not any(match["matched"] for match in articles[-1]["business_matches"])

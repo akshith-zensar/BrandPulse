@@ -13,8 +13,9 @@ from shared.config import get_settings
 TAVILY_SEARCH_ENDPOINT = "https://api.tavily.com/search"
 SEARCH_TIMEOUT = httpx.Timeout(25.0, connect=10.0)
 SEARCH_QUERY = (
-    "latest India news about monsoon rain, tyres and vehicles, roads and transport, "
-    "power and energy, infrastructure and construction"
+    "latest India news about monsoon, rain, tyres and vehicles, road safety, roads and "
+    "transport, power and energy infrastructure, electrical cables and grids, artificial "
+    "intelligence, software, cybersecurity and digital transformation"
 )
 
 

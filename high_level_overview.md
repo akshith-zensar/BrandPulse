@@ -31,6 +31,8 @@ Suppose BrandPulse finds an early monsoon forecast. It may identify several busi
 
 - **CEAT:** A consumer-friendly post about tyre safety in wet conditions.
 - **KEC International:** A business-focused note about infrastructure resilience.
+- **Zensar:** A technical thought-leadership post about AI or digital transformation.
+- **Raychem RPG:** A technically grounded post about electrical or energy infrastructure.
 - **Harrisons Malayalam:** A story about estate resilience and climate adaptation.
 
 The story is shared, but the audience, point of view, and writing examples are different for each business.
@@ -152,11 +154,11 @@ If a step fails, the system should show that it needs attention instead of sugge
 
 ## 8. Suggested first version
 
-The proposal recommends starting with a small pilot:
+The current working pilot includes four businesses:
 
-- **Businesses:** CEAT and one business-to-business team, such as KEC International.
+- **Businesses:** CEAT, KEC International, Zensar, and Raychem RPG.
 - **Source:** One news/RSS feed.
-- **Writing material:** Approved examples and guidance from both pilot teams.
+- **Writing material:** Approved examples and guidance for each business.
 - **Review:** Draft suggestions go alongside the existing process for two weeks.
 - **Learning:** Reviewers give feedback on relevance, writing style, and how much editing was needed.
 
@@ -173,8 +175,7 @@ The goal is to learn whether the drafts are useful before adding more businesses
 
 ## 10. Decisions to confirm
 
-- The proposal says there are **six businesses**, but names only CEAT, KEC International, Harrisons Malayalam, Zensar, and RPG Life Sciences. What is the sixth business?
-- Will KEC be the second pilot business alongside CEAT?
+- The broader proposal names six businesses: CEAT, KEC International, Harrisons Malayalam, Zensar, RPG Life Sciences, and Raychem RPG. The current pilot includes CEAT, KEC International, Zensar, and Raychem RPG.
 - Which news/RSS feed should the pilot watch, and how often?
 - Who will review drafts for each pilot business?
 - What approved past content and writing guidance can each team provide?
