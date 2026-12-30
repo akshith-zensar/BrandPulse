@@ -12,13 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ingestion.connectors.article_reader import fetch_article_text
 from db.base import AsyncSessionLocal
-from db.models import BusinessUnit, Draft, ReviewDecision, Story
+from db.models import BusinessUnit, Draft, DraftContext, MatchFeedback, ReviewDecision, Story
 from shared.config import get_settings
 from services.brandpulse_ai import generate_linkedin_post
-from services.brandpulse_vectors import (
-    find_similar_approved_drafts,
-    sync_approved_drafts,
-)
+from services.brandpulse_vectors import find_similar_approved_drafts
+from services.writing import PROFILES, context_for, library, signal
 
 SENSITIVE_TERMS = re.compile(
     r"\b(death|deaths|dead|died|killed|killings|fatal|fatalities|"
@@ -145,6 +143,11 @@ def _topic_fit(business: BusinessUnit, title: str, text: str) -> tuple[int, list
         elif re.search(pattern, normalized_text):
             matched.append(topic)
             score += 10 if normalized_topic in SHARED_TOPICS else 22
+    specific = signal(business.business_id, text)
+    if specific:
+        score = max(score, MATCH_THRESHOLD)
+        if specific.group().casefold() not in {m.casefold() for m in matched}:
+            matched.append(specific.group())
     return min(score, 100), matched
 
 
@@ -154,8 +157,19 @@ def _relevance_reason(business: BusinessUnit, title: str, text: str) -> str | No
         return None
     if not matched:
         return None
-    labels = ", ".join(matched[:3])
-    return f"Topic fit {score}/100: related to {business.name}'s focus on {labels}."
+    # A headline alone cannot establish the connection to this business.
+    _, body_terms = _topic_fit(business, "", text)
+    if not body_terms:
+        return None
+    if not signal(business.business_id, text):
+        ambiguous = {"power", "energy", "transmission", "cloud", "technology"}
+        if set(body_terms) <= ambiguous and not re.search(
+            r"\b(grid|utility|utilities|electricity|solar|renewable|enterprise|computing|software|stations?)\b", text, re.I
+        ):
+            return None
+    reader, angle, _ = PROFILES[business.business_id]
+    labels = ", ".join(body_terms[:3])
+    return f"The report covers {labels}, giving {reader} a reason to consider {angle}."
 
 
 def score_news_articles(
@@ -201,7 +215,9 @@ def score_news_articles(
 async def _serialize_draft(session: AsyncSession, draft: Draft) -> dict[str, Any]:
     business = await session.get(BusinessUnit, draft.business_id)
     story = await session.get(Story, draft.story_id)
+    context = await session.get(DraftContext, draft.draft_id)
     return {
+        "writing": context.details if context else None,
         "draft_id": draft.draft_id,
         "story_id": draft.story_id,
         "story_title": story.title if story else "",
@@ -219,6 +235,18 @@ async def _serialize_draft(session: AsyncSession, draft: Draft) -> dict[str, Any
     }
 
 
+async def prepare_writing(session, business, title, content):
+    rows = await library(session, business.business_id)
+    details = context_for(business, rows, title, content)
+    details["model"] = get_settings().groq_model
+    details["method"] = "Guide only"
+    details["examples"] = await find_similar_approved_drafts(
+        business_id=business.business_id, story_title=title, article_text=content,
+        rows=rows, context=details,
+    )
+    return details
+
+
 async def create_story(
     session: AsyncSession,
     *,
@@ -227,7 +255,7 @@ async def create_story(
     content: str,
     ai_drafts: bool = False,
 ) -> dict[str, Any]:
-    cleaned_content = _normalize_content(content)
+    cleaned_content = "\n".join(_normalize_content(line) for line in content.splitlines() if line.strip())
     digest = _content_hash(cleaned_content)
     conditions = [Story.content_hash == digest]
     if source_url:
@@ -243,6 +271,9 @@ async def create_story(
     businesses: list[BusinessUnit] = []
     matched_businesses: list[tuple[BusinessUnit, str]] = []
     generated_drafts: dict[str, str] = {}
+    contexts = {}
+    if not stop_reason and title and _normalize_content(title).casefold() == _normalize_content(content).casefold():
+        stop_reason = "Provide article text beyond the headline."
     if not stop_reason:
         businesses = list(
             (await session.scalars(
@@ -255,20 +286,16 @@ async def create_story(
             if (reason := _relevance_reason(business, actual_title, cleaned_content))
         ]
         if ai_drafts:
-            if matched_businesses:
-                await sync_approved_drafts(session)
             for business, _ in matched_businesses:
-                references = await find_similar_approved_drafts(
-                    business_id=business.business_id,
-                    story_title=actual_title,
-                    article_text=cleaned_content,
-                )
+                details = await prepare_writing(session, business, actual_title, cleaned_content)
+                contexts[business.business_id] = details
                 generated_drafts[business.business_id] = await generate_linkedin_post(
                     business,
                     story_title=actual_title,
                     story_url=source_url,
                     article_text=cleaned_content,
-                    similar_references=references,
+                    similar_references=details["examples"],
+                    writing_context=details,
                 )
 
     story = Story(
@@ -286,9 +313,10 @@ async def create_story(
 
     if not stop_reason:
         for business, reason in matched_businesses:
+            draft_id = str(uuid.uuid4())
             session.add(
                 Draft(
-                    draft_id=str(uuid.uuid4()),
+                    draft_id=draft_id,
                     story_id=story.story_id,
                     business_id=business.business_id,
                     relevance_reason=reason,
@@ -301,6 +329,9 @@ async def create_story(
                     updated_at=now,
                 )
             )
+            if ai_drafts:
+                await session.flush()
+                session.add(DraftContext(draft_id=draft_id, details=contexts[business.business_id]))
         story.status = "processed" if matched_businesses else "no_match"
 
     await session.commit()
@@ -349,6 +380,9 @@ async def get_overview(session: AsyncSession) -> dict[str, Any]:
         )).all()
     )
     stories_by_id = {story.story_id: story for story in stories}
+    flags = (await session.scalars(select(MatchFeedback).where(
+        MatchFeedback.story_id.in_(list(stories_by_id))
+    ))).all()
     visible_drafts = [draft for draft in drafts if draft.story_id in stories_by_id]
     serialized_drafts = [await _serialize_draft(session, draft) for draft in visible_drafts]
     settings = get_settings()
@@ -380,6 +414,8 @@ async def get_overview(session: AsyncSession) -> dict[str, Any]:
                 "status": story.status,
                 "stop_reason": story.stop_reason,
                 "created_at": _iso(story.created_at),
+                "matches": [d.business_id for d in visible_drafts if d.story_id == story.story_id],
+                "flags": {f.business_id: f.issue for f in flags if f.story_id == story.story_id},
                 "draft_count": sum(draft.story_id == story.story_id for draft in visible_drafts),
             }
             for story in stories
@@ -439,8 +475,6 @@ async def record_review(
     )
     await session.commit()
     await session.refresh(draft)
-    if action == "approve":
-        await sync_approved_drafts(session)
     return await _serialize_draft(session, draft)
 
 

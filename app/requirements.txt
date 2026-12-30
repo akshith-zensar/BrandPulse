@@ -41,6 +41,7 @@ cryptography
 
 # ── HTTP / Integrations ───────────────────────────────────────────────────────
 httpx
+Pillow>=11
 aiohttp
 truststore
 

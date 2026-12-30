@@ -77,3 +77,44 @@ class ReviewDecision(Base):
     note: Mapped[str | None] = mapped_column(Text)
     final_text: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class LibraryEntry(Base):
+    """Immutable content revisions. Only the current revision can be approved."""
+    __tablename__ = "writing_library"
+
+    entry_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[str] = mapped_column(ForeignKey("business_units.business_id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16))
+    content: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    reviewer: Mapped[str] = mapped_column(String(120))
+    expires: Mapped[str | None] = mapped_column(String(10))
+    note: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WritingCase(Base):
+    __tablename__ = "writing_cases"
+    business_id: Mapped[str] = mapped_column(ForeignKey("business_units.business_id"), primary_key=True)
+    slot: Mapped[int] = mapped_column(primary_key=True)
+    original: Mapped[dict] = mapped_column(JSON)
+    assessment: Mapped[dict | None] = mapped_column(JSON)
+    comparison: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DraftContext(Base):
+    __tablename__ = "draft_contexts"
+    draft_id: Mapped[str] = mapped_column(ForeignKey("drafts.draft_id"), primary_key=True)
+    details: Mapped[dict] = mapped_column(JSON)
+
+
+class MatchFeedback(Base):
+    __tablename__ = "match_feedback"
+    story_id: Mapped[str] = mapped_column(ForeignKey("stories.story_id"), primary_key=True)
+    business_id: Mapped[str] = mapped_column(ForeignKey("business_units.business_id"), primary_key=True)
+    issue: Mapped[str] = mapped_column(String(24))
+    note: Mapped[str] = mapped_column(Text)

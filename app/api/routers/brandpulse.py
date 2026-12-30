@@ -1,16 +1,19 @@
 """BrandPulse pilot API: story intake, review queue, and human decisions."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from api.schemas.input import (
     BrandPulseNewsDraftRequest,
     BrandPulseReviewRequest,
     BrandPulseStoryRequest,
+    PosterRequest,
 )
 from db.base import AsyncSessionLocal
-from db.models import BusinessUnit
+from db.models import BusinessUnit, Draft
+from services.posters import PosterError, create_poster
 from ingestion.connectors.article_reader import ArticleTextError
 from ingestion.connectors.tavily_news import (
     NewsSearchError,
@@ -91,6 +94,26 @@ async def add_story(request: BrandPulseStoryRequest) -> dict:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         except ChromaStoreError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/drafts/{draft_id}/poster", response_class=Response)
+async def poster(draft_id: str, request: PosterRequest) -> Response:
+    async with AsyncSessionLocal() as session:
+        draft = await session.get(Draft, draft_id)
+        if draft is None:
+            raise HTTPException(404, "Draft not found.")
+        if draft.status != "approved":
+            raise HTTPException(409, "Approve this draft before creating a poster.")
+        business, text = draft.business_id, draft.edited_text or draft.initial_text
+    try:
+        png = await create_poster(
+            business, text, request.headline, request.background == "sdxl", request.job_id
+        )
+        if isinstance(png, dict):
+            return JSONResponse(png, status_code=202, headers={"Cache-Control": "no-store"})
+    except PosterError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.patch("/drafts/{draft_id}/review")

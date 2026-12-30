@@ -15,7 +15,18 @@ export interface SessionResponse {
   collected: Record<string, unknown>
 }
 
+export interface WritingContext {
+  guide: string
+  guide_version?: number
+  method: string
+  model?: string
+  passages: string
+  examples: {draft_text: string; version: number; source: string}[]
+  facts: {content: string; version: number; source: string; expires: string}[]
+}
+
 export interface BrandPulseDraft {
+  writing?: WritingContext
   draft_id: string
   story_id: string
   story_title: string
@@ -33,6 +44,8 @@ export interface BrandPulseDraft {
 }
 
 export interface BrandPulseStory {
+  matches: string[]
+  flags: Record<string, string>
   story_id: string
   title: string
   source_url: string | null

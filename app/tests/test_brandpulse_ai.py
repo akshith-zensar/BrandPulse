@@ -109,3 +109,26 @@ def test_approved_examples_guide_style_but_not_facts(monkeypatch):
     assert "Approved example 1" in seen_messages[1].content
     assert "An approved example post." in seen_messages[1].content
     assert "The current article is the only source of facts." in seen_messages[0].content
+
+
+@pytest.mark.asyncio
+async def test_guided_writer_separates_facts_and_refuses_truncated_drafts(monkeypatch):
+    from services.writing import guide_for
+
+    class FakeLLM:
+        async def ainvoke(self, messages):
+            assert "Preserve uncertainty" in messages[0].content
+            assert "3-5 relevant hashtags" not in messages[0].content
+            assert "Verified facts:\n- Product fact" in messages[1].content
+            assert "Style only:" in messages[1].content
+            assert "electrical engineers" in messages[1].content
+            return SimpleNamespace(content="An incomplete", response_metadata={"finish_reason":"length"})
+
+    monkeypatch.setattr(brandpulse_ai, "ensure_ai_configured", lambda: None)
+    monkeypatch.setattr(brandpulse_ai, "get_llm", lambda **kwargs: FakeLLM())
+    unit = BusinessUnit(business_id="raychem",name="Raychem RPG",tone_guidance="Technical")
+    with pytest.raises(brandpulse_ai.AIDraftError, match="cut off"):
+        await brandpulse_ai.generate_linkedin_post(
+            unit, story_title="Cable pilot",story_url=None,article_text="An electrical pilot may start.",
+            writing_context={"reader":"engineers","guide":guide_for("raychem"),"angle":"Reliability",
+                             "facts":[{"content":"Product fact"}],"passages":"An electrical pilot may start."})

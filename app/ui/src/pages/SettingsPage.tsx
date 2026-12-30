@@ -48,7 +48,7 @@ export default function SettingsPage() {
         <h3 className="font-semibold text-gray-900 mb-2">Pilot implementation notes</h3>
         <div className="text-sm text-gray-600 space-y-2">
           <p>Stories, drafts, and decisions are stored in the local SQLite database. This keeps the demo simple and does not require Postgres or Redis.</p>
-          <p>News fit scores use deterministic topic matching. Groq prepares drafts, and Chroma supplies similar approved posts as style references for the same business.</p>
+          <p>News fit scores use deterministic topic matching. Groq writes from the business guide. The Writing lab manages reusable examples and verified facts. Search combines keywords with Chroma when available.</p>
           <p className="text-xs text-gray-400">For local setup, see <code className="font-mono text-zen-700">app/.env.example</code>. SQLite data is stored in <code className="font-mono text-zen-700">app/brandpulse.db</code>.</p>
         </div>
       </div>

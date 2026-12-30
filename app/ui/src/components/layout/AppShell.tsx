@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { BarChart3, CheckCircle2, Clock3, Inbox, Plus, Search, Settings } from 'lucide-react'
+import { BookOpen, BarChart3, CheckCircle2, Clock3, Inbox, Plus, Search, Settings } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 const NAV = [
@@ -9,6 +9,7 @@ const NAV = [
   { to: '/review', label: 'Draft review', icon: Inbox },
   { to: '/approved', label: 'Approved drafts', icon: CheckCircle2 },
   { to: '/stories', label: 'Recent stories', icon: Clock3 },
+  { to: '/writing', label: 'Writing lab', icon: BookOpen },
   { to: '/settings', label: 'Pilot setup', icon: Settings },
 ]
 

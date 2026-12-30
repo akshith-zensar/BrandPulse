@@ -14,7 +14,7 @@ import truststore
 
 ARTICLE_TIMEOUT = httpx.Timeout(18.0, connect=8.0)
 MAX_ARTICLE_BYTES = 2_000_000
-MAX_ARTICLE_CHARS = 15_000
+MAX_ARTICLE_CHARS = 50_000
 MIN_ARTICLE_CHARS = 250
 _TLS_CONTEXT = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
@@ -53,7 +53,7 @@ def _article_text(markup: str) -> str:
     parser.feed(markup)
     text = re.sub(r"[ \t\r\f\v]+", " ", "".join(parser.parts))
     text = re.sub(r"\n\s*\n+", "\n", text).strip()
-    return text[:MAX_ARTICLE_CHARS]
+    return text
 
 
 async def _validate_public_url(url: str) -> str:
@@ -127,6 +127,8 @@ async def fetch_article_text(url: str) -> str:
         text = re.sub(r"\s+", " ", markup).strip()
     else:
         text = _article_text(markup)
+    if len(text) > MAX_ARTICLE_CHARS:
+        raise ArticleTextError("Article exceeds 50,000 characters. Paste a shorter, complete article.")
     if len(text) < MIN_ARTICLE_CHARS:
         raise ArticleTextError(
             "The publisher did not expose enough article text. Open the source link and paste its text instead."

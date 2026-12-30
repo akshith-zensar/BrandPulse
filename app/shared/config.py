@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
     tavily_api_key: str = ""
+    ai_horde_api_key: str = ""
     chroma_path: str = "./brandpulse_chroma"
 
     # ── Azure Key Vault ────────────────────────────────────────────────────────

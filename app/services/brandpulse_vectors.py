@@ -1,20 +1,17 @@
-"""Local Chroma storage for approved drafts and similar-draft lookup."""
+"""Approved draft retrieval with a database fallback when Chroma cannot load."""
 from __future__ import annotations
 
 import asyncio
+import logging
+from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-import chromadb
-from chromadb.config import Settings as ChromaSettings
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from db.models import Draft, Story
+from services.writing import active, terms
 from shared.config import get_settings
 
-COLLECTION_NAME = "approved_brandpulse_drafts"
+COLLECTION_NAME = "curated_posts_v1"
 MAX_REFERENCES = 3
 MAX_COSINE_DISTANCE = 0.4
 
@@ -32,6 +29,15 @@ def _configured_path() -> str:
 
 @lru_cache(maxsize=4)
 def _get_collection(path: str) -> Any:
+    try:
+        import chromadb
+        from chromadb.config import Settings as ChromaSettings
+    except ImportError as exc:
+        logging.getLogger(__name__).warning(
+            "Chroma unavailable (%s). Using keyword search on approved drafts until restart.", exc
+        )
+        return None
+
     client = chromadb.PersistentClient(
         path=path,
         settings=ChromaSettings(anonymized_telemetry=False),
@@ -42,125 +48,74 @@ def _get_collection(path: str) -> Any:
     )
 
 
-def _draft_document(story: Story, final_text: str) -> str:
-    return (
-        f"Story headline: {story.title}\n"
-        f"Approved LinkedIn post:\n{final_text}"
-    )
-
-
-def _upsert_approved_draft(
-    *,
-    path: str,
-    draft_id: str,
-    business_id: str,
-    story: Story,
-    final_text: str,
-    approved_at: str,
-) -> None:
-    collection = _get_collection(path)
-    collection.upsert(
-        ids=[draft_id],
-        documents=[_draft_document(story, final_text)],
-        metadatas=[
-            {
-                "business_id": business_id,
-                "story_title": story.title,
-                "draft_text": final_text,
-                "source_url": story.source_url or "",
-                "approved_at": approved_at,
-            }
-        ],
-    )
-
-
-async def sync_approved_drafts(session: AsyncSession) -> None:
-    """Add any SQLite-approved drafts missing from Chroma, safely retrying failures."""
-    rows = (
-        await session.execute(
-            select(Draft, Story)
-            .join(Story, Story.story_id == Draft.story_id)
-            .where(Draft.status == "approved")
-            .order_by(Draft.updated_at)
+def _semantic_scores(key, posts, queries):
+    """SQL controls eligibility. An older Chroma index can never return retired text."""
+    collection = _get_collection(_configured_path())
+    if collection is None:
+        return None
+    where = {"business_id": key}
+    stored = set(collection.get(where=where, include=[])["ids"])
+    stale = stored - posts.keys()
+    if stale:
+        collection.delete(ids=list(stale))
+    missing = list(posts.keys() - stored)
+    if missing:
+        collection.upsert(
+            ids=missing,
+            documents=[posts[uid].content for uid in missing],
+            metadatas=[where for _ in missing],
         )
-    ).all()
-    if not rows:
-        return
-
-    path = _configured_path()
-    try:
-        collection = await asyncio.to_thread(_get_collection, path)
-        stored_ids = await asyncio.to_thread(
-            lambda: set(collection.get(include=["metadatas"])["ids"])
-        )
-        for draft, story in rows:
-            if draft.draft_id in stored_ids:
-                continue
-            await asyncio.to_thread(
-                _upsert_approved_draft,
-                path=path,
-                draft_id=draft.draft_id,
-                business_id=draft.business_id,
-                story=story,
-                final_text=draft.edited_text or draft.initial_text,
-                approved_at=draft.updated_at.isoformat(),
-            )
-    except Exception as exc:
-        raise ChromaStoreError(
-            "Chroma could not save approved drafts. Check CHROMA_PATH and retry."
-        ) from exc
+    if not posts or not queries:
+        return {}
+    scores = {}
+    result = collection.query(query_texts=queries, n_results=min(8, len(posts)),
+                              where=where, include=["distances"])
+    for ids, distances in zip(result["ids"], result["distances"]):
+        for uid, distance in zip(ids, distances):
+            if uid in posts and distance <= MAX_COSINE_DISTANCE:
+                scores[uid] = max(scores.get(uid, 0), 1 - distance)
+    return scores
 
 
-def _find_similar(
-    *,
-    path: str,
-    business_id: str,
-    story_title: str,
-    article_text: str,
-) -> list[dict[str, Any]]:
-    collection = _get_collection(path)
-    count = collection.count()
-    if count == 0:
+async def find_similar_approved_drafts(*, business_id, story_title, article_text, rows, context):
+    posts = {f"{r.entry_id}:{r.version}": r for r in rows
+             if r.kind == "example" and r.business_id == business_id and active(r)}
+    if not posts:
+        context["method"] = "Guide only"
         return []
-
-    result = collection.query(
-        query_texts=[f"{story_title}\n{article_text[:4000]}"],
-        n_results=min(MAX_REFERENCES, count),
-        where={"business_id": business_id},
-        include=["metadatas", "distances"],
-    )
-    documents: list[dict[str, Any]] = []
-    metadatas = result.get("metadatas") or [[]]
-    distances = result.get("distances") or [[]]
-    for metadata, distance in zip(metadatas[0], distances[0]):
-        if metadata is None or distance is None or distance > MAX_COSINE_DISTANCE:
-            continue
-        documents.append(
-            {
-                "story_title": metadata.get("story_title", ""),
-                "draft_text": metadata.get("draft_text", ""),
-                "source_url": metadata.get("source_url", ""),
-                "similarity_score": round(max(0.0, 1.0 - distance), 3),
-            }
-        )
-    return documents
-
-
-async def find_similar_approved_drafts(
-    *,
-    business_id: str,
-    story_title: str,
-    article_text: str,
-) -> list[dict[str, Any]]:
+    # Search every passage, then combine exact matches with semantic ranking.
+    blocks = [article_text[i:i+950] for i in range(0, len(article_text), 900)]
+    queries = [f"{story_title}\n{block}" for block in blocks]
     try:
-        return await asyncio.to_thread(
-            _find_similar,
-            path=_configured_path(),
-            business_id=business_id,
-            story_title=story_title,
-            article_text=article_text,
+        scores = await asyncio.to_thread(
+            _semantic_scores, business_id, posts, queries
         )
     except Exception as exc:
-        raise ChromaStoreError(
-            "Chroma could not search approved drafts. Check CHROMA_PATH and retry."
-        ) from exc
+        logging.getLogger(__name__).warning("Semantic search failed. Using keywords (%s).", type(exc).__name__)
+        scores = None
+    context["method"] = "Keywords" if scores is None else "Keywords + Chroma"
+    token_sets = [terms(q) for q in queries]
+    ranked = []
+    for uid, row in posts.items():
+        words = terms(row.content)
+        best = 0
+        for query in token_sets:
+            common = words & query
+            exact = any(any(c.isdigit() for c in token) and not token.isnumeric() for token in common)
+            if exact or len(common) >= 2 or (common and len(words) <= 5):
+                overlap = len(common) / max(1, len(words) * len(query)) ** .5
+                if exact or overlap >= .08:
+                    best = max(best, .95 if exact else overlap)
+        semantic = (scores or {}).get(uid, 0)
+        if best or semantic:
+            ranked.append((min(1, max(best, semantic) + .2 * min(best, semantic)), row))
+    selected = []
+    for score, row in sorted(ranked, key=lambda item: item[0], reverse=True):
+        if any(SequenceMatcher(None, row.content.casefold(), ref["draft_text"].casefold()).ratio() > .85
+               for ref in selected):
+            continue
+        selected.append({"entry_id": row.entry_id, "version": row.version, "source": row.source,
+                         "draft_text": row.content, "similarity_score": round(score, 3)})
+        if len(selected) == MAX_REFERENCES:
+            break
+    return selected

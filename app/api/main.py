@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routers import brandpulse, health
+from api.routers import brandpulse, health, writing
 from db.base import create_all_tables
 from observability.tracing import init_tracing, instrument_fastapi
 from shared.config import get_settings
@@ -69,3 +69,5 @@ app.add_middleware(
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(health.router, tags=["Health"])
 app.include_router(brandpulse.router, prefix="/api/v1/brandpulse", tags=["BrandPulse"])
+
+app.include_router(writing.router, prefix="/api/v1/brandpulse", tags=["Writing"])

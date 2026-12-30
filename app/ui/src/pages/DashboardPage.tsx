@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
+import { MatchReview, References, Reuse } from '../components/WritingTools'
+import PosterStudio from '../components/PosterStudio'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -577,6 +579,7 @@ export default function DashboardPage() {
                         {story.status === 'no_match' ? 'No match' : story.status}
                       </span>
                     </div>
+                    <MatchReview story={story} />
                   </div>
                 ))}
               </div>
@@ -604,6 +607,7 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              <References data={selectedDraft.writing} />
               {selectedDraft.source_url && (
                 <a className="inline-flex items-center gap-1 text-xs text-zen-700 hover:text-zen-900" href={selectedDraft.source_url} target="_blank" rel="noreferrer">
                   Open original story <ArrowUpRight size={13} />
@@ -699,6 +703,9 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              <References data={selectedApprovedDraft.writing} />
+              <Reuse key={selectedApprovedDraft.draft_id} draft={selectedApprovedDraft} />
+              <PosterStudio key={selectedApprovedDraft.draft_id} draft={selectedApprovedDraft} />
               {selectedApprovedDraft.reviewer_note && (
                 <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs text-gray-600">
                   <strong>Reviewer note:</strong> {selectedApprovedDraft.reviewer_note}

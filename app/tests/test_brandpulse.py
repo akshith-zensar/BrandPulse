@@ -13,7 +13,6 @@ from ingestion.connectors.tavily_news import NewsSearchRateLimitError
 import services.brandpulse as brandpulse_service
 import services.brandpulse_vectors as brandpulse_vectors
 from api.main import app
-from db.models import Draft
 
 
 @pytest.fixture
@@ -31,17 +30,8 @@ def brandpulse_client(tmp_path, monkeypatch):
     async def fake_generate_linkedin_post(business, **_kwargs):
         return f"A LinkedIn draft for {business.name} about the story. #BrandPulse"
 
-    async def fake_find_similar_approved_drafts(**_kwargs):
-        return []
-
-    async def fake_sync_approved_drafts(_session):
-        return None
-
     monkeypatch.setattr(brandpulse_service, "generate_linkedin_post", fake_generate_linkedin_post)
-    monkeypatch.setattr(
-        brandpulse_service, "find_similar_approved_drafts", fake_find_similar_approved_drafts
-    )
-    monkeypatch.setattr(brandpulse_service, "sync_approved_drafts", fake_sync_approved_drafts)
+    monkeypatch.setattr(brandpulse_vectors, "_get_collection", lambda path: None)
 
     with TestClient(app) as test_client:
         yield test_client
@@ -307,76 +297,119 @@ def test_similar_approved_examples_are_passed_to_draft_writer(brandpulse_client,
     assert seen_references["kec"][0]["draft_text"] == "Approved example for kec"
 
 
-def test_approval_sync_runs_after_sqlite_commit(brandpulse_client, monkeypatch):
-    created = brandpulse_client.post(
-        "/api/v1/brandpulse/stories",
-        json={
-            "title": "Road safety and monsoon rain",
-            "content": "Drivers are preparing for rain and road safety conditions.",
-        },
-    )
-    draft_id = created.json()["drafts"][0]["draft_id"]
-    observed_statuses = []
+def test_poster_requires_approved_draft(brandpulse_client):
+    from io import BytesIO
+    from PIL import Image
 
-    async def check_approved_draft(session):
-        draft = await session.get(Draft, draft_id)
-        observed_statuses.append(draft.status)
-
-    monkeypatch.setattr(brandpulse_service, "sync_approved_drafts", check_approved_draft)
-
-    approved = brandpulse_client.patch(
-        f"/api/v1/brandpulse/drafts/{draft_id}/review",
-        json={"action": "approve", "reviewer": "Pilot reviewer"},
-    )
-
-    assert approved.status_code == 200
-    assert observed_statuses == ["approved"]
+    root = "/api/v1/brandpulse"
+    story = brandpulse_client.post(f"{root}/stories", json={
+        "title": "Monsoon road conditions",
+        "content": "Rain is expected on roads as the monsoon reaches Kerala early.",
+    }).json()
+    url = f"{root}/drafts/{story['drafts'][0]['draft_id']}"
+    payload = {"headline": "Ready for rain?", "background": "template"}
+    assert brandpulse_client.post(f"{url}/poster", json=payload).status_code == 409
+    assert brandpulse_client.patch(f"{url}/review", json={"action": "approve"}).is_success
+    response = brandpulse_client.post(f"{url}/poster", json=payload)
+    assert response.headers["content-type"] == "image/png"
+    assert Image.open(BytesIO(response.content)).size == (1080, 1080)
+    payload["headline"] = "   "
+    assert brandpulse_client.post(f"{url}/poster", json=payload).status_code == 422
 
 
-def test_chroma_sync_indexes_only_approved_drafts(brandpulse_client, monkeypatch, tmp_path):
-    approved_story = brandpulse_client.post(
-        "/api/v1/brandpulse/stories",
-        json={
-            "title": "Road safety and monsoon rain",
-            "content": "Drivers are preparing for rain and road safety conditions.",
-        },
-    ).json()
-    pending_story = brandpulse_client.post(
-        "/api/v1/brandpulse/stories",
-        json={
-            "title": "Power transmission during monsoon",
-            "content": "Power infrastructure teams prepare for seasonal monsoon rain.",
-        },
-    ).json()
-    approved_id = approved_story["drafts"][0]["draft_id"]
-    brandpulse_client.patch(
-        f"/api/v1/brandpulse/drafts/{approved_id}/review",
-        json={"action": "approve", "reviewer": "Pilot reviewer"},
-    )
-    upserted = []
+ROOT = "/api/v1/brandpulse"
 
-    class FakeCollection:
-        ids = set()
 
-        def get(self, *, include):
-            assert include == ["metadatas"]
-            return {"ids": list(self.ids)}
+def resource(client, team, kind, content, **kwargs):
+    return client.post(f"{ROOT}/writing/{team}/library", json={
+        "reviewer": "Test reviewer", "confirmed": True, "kind": kind, "content": content,
+        "source": "Test fixture", **kwargs,
+    })
 
-        def upsert(self, **kwargs):
-            upserted.append(kwargs)
-            self.ids.update(kwargs["ids"])
 
-    collection = FakeCollection()
-    monkeypatch.setattr(brandpulse_vectors, "_configured_path", lambda: str(tmp_path))
-    monkeypatch.setattr(brandpulse_vectors, "_get_collection", lambda _path: collection)
+def test_approval_does_not_opt_in_and_reuse_is_scoped(brandpulse_client):
+    client = brandpulse_client
+    created = client.post(f"{ROOT}/stories", json={
+        "title": "Tyre checks", "content": "A tyre inspection event invites drivers to check the tread depth."
+    }).json()
+    assert [d["business_id"] for d in created["drafts"]] == ["ceat"]
+    uid = created["drafts"][0]["draft_id"]
+    copy = "Driver tyre safety and tread checks"
+    assert resource(client, "ceat", "example", copy, draft_id=uid).status_code == 409
+    assert client.patch(f"{ROOT}/drafts/{uid}/review", json={"action":"approve", "draft_text":copy}).is_success
+    assert not client.get(f"{ROOT}/writing/ceat").json()["entries"]
+    assert resource(client, "kec", "example", copy, draft_id=uid).status_code == 409
+    assert resource(client, "ceat", "example", copy, draft_id=uid).is_success
+    url = f"{ROOT}/writing/ceat/stories/{created['story_id']}"
+    assert client.put(url,json={"issue":"Wrong match"}).is_success
+    assert client.put(url.replace("ceat","kec"),json={"issue":"Missed business"}).is_success
+    assert client.get(f"{ROOT}/overview").json()["stories"][0]["flags"] == {
+        "ceat":"Wrong match", "kec":"Missed business"
+    }
 
-    async def sync():
-        async with db_base.AsyncSessionLocal() as session:
-            await brandpulse_vectors.sync_approved_drafts(session)
 
-    asyncio.run(sync())
+def test_versioned_guide_examples_and_verified_facts(brandpulse_client):
+    client = brandpulse_client
+    assert resource(client,"ceat","guide","Write to families").is_success
+    assert resource(client,"ceat","guide","New guide",version=1).is_success
+    assert resource(client,"ceat","guide","Stale guide",version=1).status_code == 409
+    row = resource(client,"ceat","example","Tyre safety for a rainy drive").json()
+    assert resource(client,"kec","example","Tyre safety outside the business").is_success
+    assert resource(client,"ceat","fact","Tyre safety facts", expires="2000-01-01").status_code == 422
+    assert resource(client,"ceat","fact","Tyre safety campaign", expires="2099-12-31").is_success
 
-    assert [row["ids"][0] for row in upserted] == [approved_id]
-    assert "Approved LinkedIn post:" in upserted[0]["documents"][0]
-    assert upserted[0]["metadatas"][0]["business_id"] == approved_story["drafts"][0]["business_id"]
-    assert pending_story["drafts"][0]["draft_id"] not in collection.ids
+    def new_story(number):
+        return client.post(f"{ROOT}/stories",json={
+            "title":"Tyre safety", "content":f"Tyre safety information is available for all drivers in district {number}."
+        }).json()["drafts"][0]["writing"]
+
+    before = new_story(1)
+    assert before["method"] == "Keywords"
+    assert [e["entry_id"] for e in before["examples"]] == [row["entry_id"]]
+    assert before["facts"][0]["content"] == "Tyre safety campaign"
+    assert before["guide"] == "New guide" and before["guide_version"] == 2
+    assert client.delete(f"{ROOT}/writing/ceat/library/{row['entry_id']}/1").is_success
+    assert not new_story(2)["examples"]
+    assert client.get(f"{ROOT}/overview").json()["drafts"][-1]["writing"] == before
+
+
+@pytest.mark.parametrize("key",["ceat","kec","zensar","raychem"])
+def test_library_without_baseline_review(brandpulse_client, key):
+    path = f"{ROOT}/writing/{key}"
+    workspace = brandpulse_client.get(path).json()
+    assert set(workspace) == {"name", "starter", "entries"}
+    assert workspace["starter"]
+    assert brandpulse_client.post(path+"/cases/1/baseline").status_code == 404
+    assert brandpulse_client.put(path+"/cases/1/assessment").status_code == 404
+    assert brandpulse_client.post(path+"/cases/1/compare").status_code == 404
+
+
+def test_guided_writer_keeps_late_correction(brandpulse_client):
+    result = brandpulse_client.post(f"{ROOT}/stories", json={
+        "title": "Tyre inspection schedule",
+        "content": "Tyre inspections may start in April. " + "Local report. " * 1100
+                   + "Correction: tyre inspections may start in June.",
+    }).json()
+    assert "Correction:" in result["drafts"][0]["writing"]["passages"]
+
+
+def test_full_text_safety_and_no_headline_only(brandpulse_client):
+    text = "A new tyre awareness event for drivers is planned next month"
+    for content in [text, text + (" local details" * 1400) + " fatalities reported"]:
+        result = brandpulse_client.post(f"{ROOT}/stories",json={"title":text,"content":content}).json()
+        assert result["status"] == "stopped"
+        assert not result["drafts"]
+
+
+
+def test_business_angles_and_ambiguous_terms(brandpulse_client):
+    client = brandpulse_client
+    skipped = client.post(f"{ROOT}/stories", json={
+        "title":"The power of storytelling", "content":"A literary festival explores the power of words in a short poetry reading."
+    }).json()
+    assert skipped["status"] == "no_match"
+    result = client.post(f"{ROOT}/stories", json={
+        "title":"Grid consultation", "content":"The power grid project includes infrastructure planning and electrical substations."
+    }).json()
+    assert {r["business_id"] for r in result["drafts"]} == {"kec","raychem"}
+    assert len({r["writing"]["angle"] for r in result["drafts"]}) == 2

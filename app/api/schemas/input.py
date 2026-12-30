@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, HttpUrl
 
@@ -25,6 +26,12 @@ class BrandPulseStoryRequest(BaseModel):
 class BrandPulseNewsDraftRequest(BaseModel):
     title: str = Field(min_length=1, max_length=500)
     source_url: HttpUrl
+
+
+class PosterRequest(BaseModel):
+    headline: str = Field(min_length=1, max_length=90, pattern=r"\S")
+    background: Literal["sdxl", "template"]
+    job_id: UUID | None = None
 
 
 class BrandPulseReviewRequest(BaseModel):
